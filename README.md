@@ -11,7 +11,11 @@ No account, no cloud, no subscription. Your data never leaves your device — un
 
 ## Download
 
-**Windows:** grab the latest installer from the [Releases page](https://github.com/leozencreates/hyper-do/releases/latest) — currently [`Hyper-Do-Setup-0.2.2.exe`](https://github.com/leozencreates/hyper-do/releases/download/v0.2.2/Hyper-Do-Setup-0.2.2.exe). Run it, pick a folder, done. See [Windows installer and uninstall](#windows-installer-and-uninstall) for details.
+**Windows:** grab the latest installer from the [Releases page](https://github.com/leozencreates/hyper-do/releases/latest) — currently [`Hyper-Do-Setup-0.3.12.exe`](https://github.com/leozencreates/hyper-do/releases/download/v0.3.12/Hyper-Do-Setup-0.3.12.exe). Run it, pick a folder, done. See [Windows installer and uninstall](#windows-installer-and-uninstall) for details.
+
+**New in 0.3.12:** no more lost changes on the desktop. An edit you are making in the main or mini window and something happening in the background at the same moment (a counted reminder, a task sent to the Telegram bot, the quick-add popup, a toast button) used to be able to overwrite each other; they are now merged per task. Installed builds update automatically.
+
+**New in 0.3.x:** up to three tasks in focus, photos / videos / documents on tasks, note dates, one-click PDF and print, ▲ ▼ ordering, the "All" view first (also in the Telegram Mini App), Google Calendar push on by default with event reminders and recurring events, routines, "What now?", "Stuck on this?" and start-by times, Android digests and urgent notifications.
 
 **New in 0.2.2:** sound effects — short synthesized blips for add / done / delete / undo / snooze / focus (no audio assets), a mute switch in the header and in Settings, and a running Hyper Focus work round silences everything, its own closing chime included. 0.2.0 and 0.2.1 installs update automatically.
 
@@ -58,14 +62,14 @@ Most to-do apps notify you once and go quiet. Hyper Do doesn't. Until you comple
 
 - 🔔 **Reminds until done** — a separate interval per task (5 min … 2 h, `@0` = off). Overdue tasks are reminded twice as often (minimum every 5 minutes).
 - ✅ **Actionable reminders** (Windows) — every toast has **Done**, **😴 30 min** and **Open** buttons that work without bringing the app up (macOS gets Done / 30 min). They fire `hyperdo://task/<id>/done|snooze/30|open` deep links.
-- 👀 **Escalation ladder** — every reminder you ignore is counted per task. From the 3rd one on, notifications and Telegram messages start with "👀 Ignored 3× — still not done?"; from the 5th on the desktop app pops the mini window on top of everything and the toast turns critical. Any reaction (done, snooze, postpone, focus, edit, a toast or Telegram button) resets the counter. Thresholds in Settings; task rows show a "👀 ×N" chip. Android counts only in the UI, because its notifications are pre-scheduled.
+- 👀 **Escalation ladder** — every reminder you ignore is counted per task. From the 3rd one on, notifications and Telegram messages start with "👀 Ignored 3× — still not done?"; from the 5th on the desktop app pops the mini window on top of everything and the toast turns critical. Any reaction (done, snooze, postpone, focus, edit, a toast or Telegram button) resets the counter. Thresholds in Settings; task rows show a "👀 ×N" chip. Android counts the pre-scheduled notifications that fired and switches to an urgent heads-up notification (🚨) instead of the mini window.
 - 😴 **Snooze and quiet** — snooze 15 min / 30 min / 1 h / 3 h per task, quiet hours per day, and a global mute (`/mute 2h` in Telegram; the header shows a 🔇 chip you can click to unmute).
-- ☀️ **Morning digest / evening review** (desktop + Telegram) — one notification a day with overdue / due today / open counts, your streak and the top 3 tasks; the optional evening review says what got done; on Sundays it becomes a weekly review.
+- ☀️ **Morning digest / evening review** (desktop, Android + Telegram) — one notification a day with overdue / due today / open counts, your streak and the top 3 tasks; the optional evening review says what got done; on Sundays it becomes a weekly review.
 - 😏 **Playful titles** — random notification titles like "Forgot again, didn't you?" or "Tick tock…" (can be turned off).
 
 ### Focus
 
-- 🎯 **Focus mode** — pin a single task to the top and see its next sub-step.
+- 🎯 **Focus mode** — pin up to three tasks to the top and see their next sub-step; with two or three the banner shows compact cards side by side. Focusing a fourth pushes out the one you touched least recently.
 - ⚡ **Hyper Focus (Pomodoro)** — one click starts a 40-minute deep-work round followed by a 5-minute break, repeating until you stop. Progress ring, countdown in the window title, chime and notification on every phase change. Lengths are adjustable.
 - 🔕 **Hyper Focus silences the rest** — during a work round only the focused task may remind you; everything else waits for the break (toggle in Settings).
 - ⏱ **Estimates and time tracking** — give a task an estimate (5/15/30/60/120 or any number; quick add `~30m`, `~2h`). Hyper Focus logs every finished work round to the task, so the row shows `45m / 30m` and turns orange when you have gone over — gentle feedback against time blindness.
@@ -79,9 +83,12 @@ Most to-do apps notify you once and go quiet. Hyper Do doesn't. Until you comple
 ### Organise
 
 - 📋 **Task details** — priority (high / medium / low), tags, due date, notes, subtasks, time estimate, energy level.
+- 📎 **Photos, videos and documents** — attach files to a task from the editor (picker, drag and drop or paste): images and videos open in a full-screen viewer, PDF / Office / text / archive files open with the default app on the desktop and download on the web. Up to 20 files per task, 200 MB each. The files stay on the device they were added on (not part of backups, sync or the Mini App); rows show a `📎 N` chip.
+- 🕓 **Note dates** — the editor shows when a task's notes were added, edited or removed, next to created / last change / completed.
+- 🖨 **PDF and print** — ⬇ PDF and 🖨 in the header turn all open tasks into a clean A4 list grouped by Overdue / Today / This week / Later / No date (desktop: a real PDF file; web: the print dialog).
 - ↻ **Recurring tasks** — daily, weekdays, weekly, monthly, yearly, or custom: every N days/weeks/months/years, chosen weekdays such as Mon·Wed·Fri, and "repeat after completion" (the next date counts from when you finish). Monthly tasks keep their day of month (31 Jan → 28 Feb → 31 Mar), yearly ones their date (29 Feb → 28 Feb in common years).
 - 🗂️ **Board (Kanban)** — To do / Doing / Waiting / Done columns. Drag cards between columns and reorder them; dropping onto "Done" completes the task. Quick add at the bottom of every column.
-- 🔍 **Views, search and sort** — Today, This week, All, Board, Done; search (`/`) across titles, notes, tags and subtasks; sort by smart order, due date, priority, newest, A→Z or manually (drag to reorder).
+- 🔍 **Views, search and sort** — All, This week, Today, Board, Done (the app opens on All); search (`/`) across titles, notes, tags and subtasks; sort by smart order, due date, priority, newest, A→Z or manually (drag to reorder, or ▲ ▼ on every row).
 - ↶ **No regrets** — undo delete, duplicate a task, push to tomorrow, clear all completed tasks, "N done today" counter.
 - 🌐 **Three languages** — English, Türkçe, Русский (default: English; switch from the sidebar or Settings). 🌗 Dark / light / system theme.
 
@@ -98,11 +105,11 @@ Most to-do apps notify you once and go quiet. Hyper Do doesn't. Until you comple
 - 📲 **Reminders on your phone** — every reminder also arrives in your own Telegram bot, one live message per task that updates itself when you finish the task on the desktop. Buttons **✓ Done · 🎯 Focus / ⏰ 30 min · ⏰ 1 h · 🌅 Tomorrow**.
 - 🗂 **Work from the chat** — `/next`, `/list`, `/today`, `/week`, `/overdue`, `/search`, task cards with tappable subtasks, `/done 1 3 4`, `/snooze 2 tomorrow 09:00`, `/due`, `/prio`, `/every`, `/sub`, `/note`, `/rename`, `/del`, `/undo`, `/stats`, `/mute`, `/quiet`, `/backup`. Reply to any reminder to add a subtask. [Command table](#telegram-bot-windowsmacos).
 - 🔐 **Private by design** — your own bot token, a 6-digit pairing code, and an optional "only when the PC is idle" rule.
-- 📱 **Mini App** — the real Hyper Do screen (Today · Week · Board · Done, quick add, editor) opens *inside* Telegram from the ☰ menu button or an "📱 Open in app" button under any reminder. Your PC serves it through an HTTPS tunnel; nothing is hosted elsewhere. [How it works](#telegram-mini-app).
+- 📱 **Mini App** — the real Hyper Do screen (All · Today · Week · Board · Done, quick add, editor) opens *inside* Telegram from the ☰ menu button or an "📱 Open in app" button under any reminder. Your PC serves it through an HTTPS tunnel; nothing is hosted elsewhere. [How it works](#telegram-mini-app).
 
 ### Calendars
 
-- 📅 **Calendar connections** — connect Google Calendar or any ICS/webcal link (Outlook, iCloud, Nextcloud…) and upcoming events turn into tasks automatically, so meetings get nagged like everything else. Google is two-way: due tasks can be mirrored into a "Hyper Do" calendar.
+- 📅 **Calendar connections** — connect Google Calendar or any ICS/webcal link (Outlook, iCloud, Nextcloud…) and upcoming events turn into tasks automatically, so meetings get nagged like everything else. Google is two-way: due tasks are mirrored into a "Hyper Do" calendar with popup reminders (1 hour, 1 day and 3 days before by default), recurring tasks as recurring events.
 - 📆 **Add to calendar / export** — one-click "Add to calendar" per task (Google, Outlook.com, Office 365, Yahoo, .ics) and a full `.ics` export with `RRULE` for recurring tasks.
 
 ### Sync
@@ -117,6 +124,7 @@ Most to-do apps notify you once and go quiet. Hyper Do doesn't. Until you comple
 - 🗃️ **Automatic daily backups** — on the first save of each day the data file is copied to `backups/` next to it; the newest 7 copies are kept. Settings → Backup shows the folder and the last copy.
 - ⬆️ **Auto-update** — the installed app checks GitHub Releases and offers "Restart now / Later" when a new version is downloaded. [Details](#updates).
 - 💾 **JSON backup** — export and import from Settings on every platform.
+- 🧷 **Nothing gets overwritten** — the main window, the mini window, the quick-add popup, the Telegram bot and the reminder engine all change the same data. Every save carries the revision it started from; when something else changed in between, the two are merged per task instead of one replacing the other.
 
 ## Keyboard shortcuts
 
@@ -126,7 +134,7 @@ All single-key shortcuts are ignored while you type in a field or a dialog is op
 |---|---|---|
 | `N` | main window | New task (opens the editor) |
 | `/` | main window | Focus the search box (`Esc` clears it) |
-| `1` … `5` | main window | Switch view: Today · This week · All · Board · Done |
+| `1` … `5` | main window | Switch view: All · This week · Today · Board · Done |
 | `W` | main window | "What now?" — one suggestion with its reasons |
 | `E` | main window | "Give me an easy one" |
 | `B` | main window | Brain dump textarea |
@@ -144,7 +152,7 @@ Board cards are dragged with the mouse; there are no keyboard shortcuts for movi
 | Windows (Electron) | Installer from Releases, or `npm run dist` → `Hyper-Do-Setup-x.y.z.exe`; desktop and Start menu shortcuts are created | From the tray even when the window is closed; toasts with **Done / 😴 30 min / Open** buttons; flashes the taskbar entry | Tray, mini window, global quick-add shortcut, launch at login, daily backups, auto-update, Telegram bot + Mini App server, digests, Google (two-way) + ICS feeds, WebDAV + folder sync |
 | Telegram Mini App (any phone with Telegram) | Settings → Telegram → **Mini App** on the desktop app, then the ☰ **Hyper Do** button in your bot chat | None of its own — the desktop app and the bot remind you; the Mini App is the screen you act on | The full UI on the PC's data: Today / Week / Board / Done, quick add, editor, brain dump, stats; changes merge into the desktop within seconds (see [Telegram Mini App](#telegram-mini-app)) |
 | macOS (Electron) | `npm run dist:mac` (must run on a Mac) | Stays in the Dock, notifies when the window is closed; notification actions Done / 30 min | Same as Windows (untested on real hardware) |
-| Android (Capacitor) | `npm run android:apk` → `android/app/build/outputs/apk/debug/app-debug.apk` | Notifies even when the app is closed: reminders are scheduled 48 h ahead as local notifications and extended on every launch; every notification has **✓ Done / 😴 30 min / 🎯 Focus** buttons | Share target ("Share → Hyper Do"), Google Calendar (two-way) when an Android OAuth client is configured, ICS feeds, WebDAV sync. No digest, no nag counting, no Telegram |
+| Android (Capacitor) | `npm run android:apk` → `android/app/build/outputs/apk/debug/app-debug.apk` | Notifies even when the app is closed: reminders are scheduled 48 h ahead as local notifications and extended on every launch; every notification has **✓ Done / 😴 30 min / 🎯 Focus** buttons | Share target ("Share → Hyper Do"), Google Calendar (two-way) when an Android OAuth client is configured, ICS feeds, WebDAV sync, morning digest / evening review, urgent notifications for ignored reminders. No Telegram |
 | Web / iPhone / iPad (PWA) | `npm run dev:web` or publish the `dist-web` folder | Only while the tab or the home-screen app is **open** | Google (two-way) + ICS feeds (some providers block CORS), WebDAV sync (server needs CORS) |
 
 "Add to calendar" links, `.ics` export and JSON backup work everywhere.
@@ -336,7 +344,7 @@ On the phone:
 
 - Open the chat with your bot and tap the ☰ **Hyper Do** menu button (bottom left, next to the text field), or tap
   **📱 Open in app** under any reminder, task card or digest — that one opens the task's editor right away.
-- You get the app's phone layout: a bottom tab bar **Today · Week · Board · Done · ＋** (＋ focuses the quick-add
+- You get the app's phone layout: a bottom tab bar **All · Today · Week · Board · Done · ＋** (＋ focuses the quick-add
   box), search, the mute chip, the brain dump, task editor, stats. Telegram's colour scheme (light/dark) and
   background colours are adopted; the Back button of the client closes dialogs; finishing a task gives a haptic tick.
 - Everything you change is sent to the PC immediately and merged like a sync (newer edit wins per task, deletions
@@ -379,7 +387,7 @@ What you get:
 | Direction | Behaviour |
 |---|---|
 | Google → Hyper Do | **Events become tasks automatically**: every event of the next 7 days is added to the task list with the `#calendar` tag and nagged like any other task (toggle *Turn events into tasks automatically*). If an event moves, its task follows; a task you delete is not re-added. Events of the next ~2 weeks are also shown above the list in **Today** and **This week** (collapsible). Pick which calendars to show. Refreshes every 10 minutes or on **Sync now**. |
-| Hyper Do → Google | Optional toggle **Send tasks to Google Calendar**: every open task with a due date appears in a calendar named **Hyper Do** (30-minute block at the due time; tasks due at 23:59 become all-day). Edits are patched, done/deleted tasks are removed. Turning the toggle off removes them all. Recurring tasks are pushed as single events (the current occurrence only). |
+| Hyper Do → Google | Toggle **Send tasks to Google Calendar** (on by default): every open task with a due date appears in a calendar named **Hyper Do** (30-minute block at the due time; tasks due at 23:59 become all-day). Each event carries popup reminders — 1 hour, 1 day and 3 days before by default, up to five, editable in Settings; all-day tasks ring at 09:00 and at 20:00 the evening before. Edits are patched, done/deleted tasks are removed. Turning the toggle off removes them all. Recurring tasks are pushed as recurring events (`RRULE`); "repeat after completion" stays a single event, and a snoozed single occurrence is not written as an exception. |
 
 The refresh token and the task→event map are stored in a separate local file (`hyperdo-calendar.json` next to the data file, or `localStorage` / Preferences on web and Android). They are **not** part of JSON backups. **Disconnect** deletes the mirrored events and revokes the token.
 
@@ -509,7 +517,7 @@ npm run android:apk  # Android debug APK
 
 > `npm run dist` writes its output to `%LOCALAPPDATA%\hyperdo-release\` instead of the project folder because of a folder-naming restriction under Desktop.
 
-`npm test` runs 20 files / 431 tests in a few seconds; the Telegram transport test starts a fake Bot API on `127.0.0.1`, the Mini App server test serves a temp directory on `127.0.0.1`, the folder-sync test uses a temp directory. The desktop installer (`npm run dist`) needs `dist-web/` as well, so it runs `build:web` itself. See `docs/` for the roadmap, the Telegram design spec and the manual test plan (`docs/MANUAL-TEST-2026-10.md`, Turkish). `CLAUDE.md` holds the architecture notes and conventions.
+`npm test` runs 30 files / 558 tests in a few seconds; the Telegram transport test starts a fake Bot API on `127.0.0.1`, the Mini App server test serves a temp directory on `127.0.0.1`, the folder-sync test uses a temp directory. The desktop installer (`npm run dist`) needs `dist-web/` as well, so it runs `build:web` itself. See `docs/` for the roadmap, the Telegram design spec and the manual test plan (`docs/MANUAL-TEST-2026-10.md`, Turkish). `CLAUDE.md` holds the architecture notes and conventions.
 
 Tech stack: React 19, TypeScript, Vite, Electron, electron-builder, electron-updater, Capacitor (Android), Web Notifications + Service Worker (PWA), Vitest.
 
@@ -546,11 +554,16 @@ src/lib/              Pure logic (no React, no Electron) shared by Electron main
                       Hyper Focus suppression, escalation ladder (markNagged / resetNag / escalationLevel)
   stats.ts            Focus log, daily completion counters, streaks, heatmap, top tags, applyNotificationAction
   digest.ts           Morning digest / evening + weekly review: text + HTML, "is one due now" rule
+  whatnow.ts          "What now?" ranking with typed reasons
+  routine.ts          Routines: templates, step-by-step run state
+  attachments.ts      Photo / video / document attachments: kinds, limits, clean-up set (bytes live in IndexedDB)
+  printout.ts         Printable A4 task list (PDF / print)
   deeplink.ts         hyperdo:// deep links (parse/build) and the Windows toast XML
   share.ts            "Share → Hyper Do" payload parsing and the title/notes rule (Android share target)
   telegram-commands.ts  Telegram bot logic: commands, views, task cards, reply/forward handling, /mute, HTML escaping,
                       pairing rules, digest reply, /backup document
   sync.ts             Sync merge: SyncDoc, mergeData (updatedAt + tombstones), toSyncDoc / applySyncDoc
+  savemerge.ts        Stale window saves: a save made against an older revision is merged, not applied as is
   syncengine.ts       Sync engine: pull → merge → push with ETag / mtime, conflict retry, 2 s debounce + 60 s timer
   synctransport.ts    WebDAV transport (GET / PUT with If-Match, Basic auth) over fetch
   calsync.ts          Calendar sync engine: Google pull/push + ICS feeds, auto-import of events as tasks
@@ -570,8 +583,7 @@ src/lib/              Pure logic (no React, no Electron) shared by Electron main
   platform.calendar.ts   Browser calendar bridge (localStorage state, redirect login)
   platform.sync.ts    Browser / Android sync bridge (WebDAV)
   store.ts, useTaskActions.ts, hooks.ts, useT.ts, useCalendar.ts   React state, persistence, task actions, theme/clock, i18n context
-  *.test.ts           Vitest unit tests (calendar-links, data, dates, deeplink, digest, gcal, ics, parse, reminder,
-                      share, stats, sync, syncengine, tasks, telegram-commands)
+  *.test.ts           Vitest unit tests, one file per module (attachments … whatnow)
 
 src/components/
   Board.tsx           Kanban board (drag-and-drop)

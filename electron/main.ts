@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import type { AppData, BackupInfo, MiniAppMode, MiniAppStatus, Task } from '../src/lib/types'
 import { activeFocusTaskId, reminderSummary, buildNotification, collectDueReminders, escalationLevel, isMuted, markNagged, quickMute, resetNag, syncCounters } from '../src/lib/reminder'
 import { bumpChanged, snoozeTask, taskFromQuickAdd, touchTask } from '../src/lib/tasks'
+import { mergeStaleSave, RevisionLog, type SaveResult } from '../src/lib/savemerge'
 import { SyncEngine } from '../src/lib/syncengine'
 import { WebDavTransport } from '../src/lib/synctransport'
 import { FolderTransport } from './syncfolder'
@@ -135,11 +136,17 @@ let pendingDeepLink: string | null = null
 const lastNotified = new Map<string, number>()
 
 /** Sends to every live renderer window (main, quick-add popup, mini), optionally skipping one webContents. */
-function broadcast(channel: string, payload: unknown, exceptId?: number) {
+function broadcast(channel: string, payload: unknown, exceptId?: number, ...extra: unknown[]) {
   for (const w of BrowserWindow.getAllWindows()) {
-    if (!w.isDestroyed() && w.webContents.id !== exceptId) w.webContents.send(channel, payload)
+    if (!w.isDestroyed() && w.webContents.id !== exceptId) w.webContents.send(channel, payload, ...extra)
   }
 }
+
+/**
+ * The data of the latest revisions (references only): a window saving against an older revision gets a
+ * three-way merge instead of overwriting what happened in between (spec 2026-11-29-save-revisions-design.md).
+ */
+const revisions = new RevisionLog<AppData>()
 
 /**
  * Yeni veriyi uygular: günün ilk kaydında yedek alır, hatırlatma sayaçlarını eşler, diske yazar,
@@ -158,13 +165,14 @@ function commit(next: AppData, opts: { senderId?: number; bump?: boolean } = {})
   const prev = data
   data = next
   rev++
+  revisions.set(rev, data)
   if (next.settings.autoBackup) maybeBackup()
   saveData(data)
   if (prev.settings.language !== next.settings.language || prev.settings.mutedUntil !== next.settings.mutedUntil) buildTrayMenu()
   if (prev.settings.launchAtLogin !== next.settings.launchAtLogin) applyLoginItem(next.settings.launchAtLogin)
   if (prev.settings.quickAddShortcut !== next.settings.quickAddShortcut) quick.registerShortcut(next.settings.quickAddShortcut)
   if (prev.settings.autoUpdate !== next.settings.autoUpdate) updater.setEnabled(next.settings.autoUpdate)
-  broadcast('tidi:data-changed', data, opts.senderId)
+  broadcast('tidi:data-changed', data, opts.senderId, rev)
   telegram.onDataChanged(prev, data) // B2: completed / deleted tasks update their live Telegram messages (never mutates)
   sync.onDataSaved() // #16: debounced upload (ignores the save caused by its own merge)
 }
@@ -739,9 +747,15 @@ function tick() {
 
 // ---- IPC ----
 ipcMain.handle('tidi:load', () => data)
-ipcMain.handle('tidi:save', (e, incoming: AppData) => {
-  commit(incoming, { senderId: e.sender.id })
+ipcMain.handle('tidi:revision', () => rev)
+// A window saves its whole document. When the data moved on since the revision the window last saw (a reminder
+// was counted, Telegram / the other window changed something), the save is merged instead of overwriting and the
+// window gets the merged document back. No `baseRev` (restore from backup) = replace, as before.
+ipcMain.handle('tidi:save', (e, incoming: AppData, baseRev?: unknown): SaveResult => {
+  const stale = typeof baseRev === 'number' && baseRev !== rev
+  commit(stale ? mergeStaleSave(data, incoming, revisions.get(baseRev), Date.now()) : incoming, { senderId: e.sender.id })
   afterSave()
+  return stale ? { rev, data } : { rev }
 })
 ipcMain.handle('tidi:telegram-test', () => telegram.test())
 ipcMain.handle('tidi:tg-status', () => telegram.status())
@@ -892,6 +906,7 @@ if (!app.requestSingleInstanceLock()) {
     app.setAppUserModelId('com.hyperdo.app') // Windows bildirimleri için gerekli
     registerProtocol()
     data = loadData()
+    revisions.set(rev, data)
     digestState = loadDigestState()
     powerMonitor.on('lock-screen', () => (sessionLocked = true))
     powerMonitor.on('unlock-screen', () => (sessionLocked = false))

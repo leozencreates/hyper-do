@@ -107,6 +107,9 @@ src/lib/platform.capacitor.ts  Android adapter: Capacitor Preferences + LocalNot
                         (window event hyperdoShare → onShare), Google login via @capacitor/browser + appUrlOpen on
                         com.hyperdo.app:/oauth2redirect (secret-less settings.calendar.google.androidClientId)
 src/lib/platform.calendar.ts   Browser-side calendar bridge (CalendarSync in the page, state in localStorage)
+src/lib/savemerge.ts    Pure: stale window saves (spec 2026-11-29-save-revisions-design.md): mergeStaleSave(current, incoming,
+                        base, now) = mergeData for tasks / tombstones / dailyDone / focusLog + nagCount rule + three-way
+                        settings / hyperFocus; RevisionLog (last 64 revisions in main.ts), SaveResult { rev, data? }
 src/lib/sync.ts         Pure sync merge (#16): SyncDoc {version, deviceId, savedAt, tasks, deleted, dailyDone, focusLog},
                         mergeData (newer task.updatedAt wins, tie → local; tombstone ≥ updatedAt deletes, later edit
                         resurrects; dailyDone max; focusLog union/5000; ≤ MAX_FOCUS focused tasks), toSyncDoc / applySyncDoc
@@ -194,8 +197,8 @@ docs/                   ROADMAP-2026-10.md (feature roadmap with `[x]` status, "
 ```
 
 Tests: `src/lib/*.test.ts` (attachments, calendar-links, calsync, data, dates, deeplink, digest, full-backup, gcal, ics, parse,
-planning, history, printout, reminder, share, sound, stats, routine, sync, syncengine, tasks, telegram-commands, whatnow) and `electron/telegram.test.ts`,
-`electron/syncfolder.test.ts`, `electron/miniapp-server.test.ts`, `electron/tg-auth.test.ts`, `electron/tunnel.test.ts` — 29 files, 546 tests.
+planning, history, printout, reminder, share, sound, stats, routine, savemerge, sync, syncengine, tasks, telegram-commands, whatnow) and `electron/telegram.test.ts`,
+`electron/syncfolder.test.ts`, `electron/miniapp-server.test.ts`, `electron/tg-auth.test.ts`, `electron/tunnel.test.ts` — 30 files, 558 tests.
 
 Data flow: renderer edits `AppData` → debounced `platform.save` → Electron main `commit()` writes the JSON file and
 syncs reminder counters. Platform-side changes (Telegram, calendar import) come back via `onDataChanged`.
@@ -271,6 +274,10 @@ process, the browser build and Vitest.
   the main window, otherwise phases advance twice. Reminder delivery increments `task.nagCount` (`markNagged`); every
   user reaction must go through `resetNag` or the ladder never calms down. Every snooze / postpone must go through
   `snoozeTask` (tasks.ts) so `snoozeCount` (the "stuck?" nudge) is counted on every platform.
+- Window saves carry `baseRev` (store.ts `known` WeakMap → revision). `tidi:save` with a revision that is not the
+  current `rev` is merged (`mergeStaleSave`), never applied as is; a window whose state is not `known` (unsaved edits)
+  ignores `tidi:data-changed` and gets the merged document in its save reply. State updaters in store.ts must stay
+  pure (no ref writes; StrictMode runs them twice). Restore from backup saves without `baseRev` (= replace).
 - `endOfDay` = 23:59 local; tasks due exactly at 23:59 are treated as all-day when mirrored to calendars.
 - The renderer window is hidden (not closed) on close; `quitting` gates the real quit from the tray menu.
 - Sync (#16): every task mutation must bump `task.updatedAt` (`touchTask`), every deletion must leave a tombstone in

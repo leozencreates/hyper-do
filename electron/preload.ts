@@ -13,7 +13,9 @@ contextBridge.exposeInMainWorld('tidi', {
   kind: 'electron',
   load: () => ipcRenderer.invoke('tidi:load'),
   // The main process reads event.sender.id so the saving window is not echoed its own data.
-  save: (data: unknown) => ipcRenderer.invoke('tidi:save', data),
+  // `baseRev` = the revision this window last saw; a stale save comes back merged ({ rev, data }).
+  save: (data: unknown, baseRev?: number) => ipcRenderer.invoke('tidi:save', data, baseRev),
+  revision: () => ipcRenderer.invoke('tidi:revision'),
   notifyTest: () => ipcRenderer.invoke('tidi:notify-test'),
   telegramTest: () => ipcRenderer.invoke('tidi:telegram-test'),
   // Bot durumu: ana süreç yoklar, ayarlar paneli dinler (handle + push aynı kanal)
@@ -23,7 +25,11 @@ contextBridge.exposeInMainWorld('tidi', {
   requestPermission: async () => 'granted',
   onFocusTask: listen<string>('tidi:focus-task'),
   onReminded: listen<string>('tidi:reminded'),
-  onDataChanged: listen<unknown>('tidi:data-changed'),
+  onDataChanged: (cb: (data: unknown, rev?: number) => void) => {
+    const h = (_: unknown, data: unknown, rev?: number) => cb(data, rev)
+    ipcRenderer.on('tidi:data-changed', h)
+    return () => ipcRenderer.removeListener('tidi:data-changed', h)
+  },
   // Takvim köprüsü: senkron ana süreçte çalışır (pencere kapalıyken de), arayüz yalnızca dinler.
   calendar: {
     status: () => ipcRenderer.invoke('tidi:cal-status'),

@@ -625,3 +625,13 @@ web sürümünü kullan.
 4. Web (`npm run dev:web`): ⬇ PDF → "PDF olarak kaydet" ipucu + yazdırma penceresi; 🖨 → yazdırma penceresi.
 5. Akıllı sıralamada bir görevin ▲'sine bas → görev bir üste çıkar, sıralama "Elle"ye geçer, liste başka
    yerinde değişmez. İlk satırda ▲, son satırda ▼ pasif. Bitenler görünümünde ve Mini App'te ▲▼ yok.
+
+## G. Kayıt sürümleri (spec `docs/2026-11-29-save-revisions-design.md`)
+
+1. Masaüstü açıkken ana pencerede bir görevin notuna yazmaya başla ve yazarken Telegram'dan bota yeni bir görev
+   gönder → yazdığın not kaybolmaz, Telegram görevi de listede görünür (uygulamayı kapatıp açınca ikisi de durur).
+2. Hızlı ekleme kısayoluyla görev eklerken ana pencerede başka bir görevi tamamla → ikisi de kalır.
+3. Hatırlatma aralığı 1 dk olan bir görev bırak; bildirim geldiği sırada mini pencerede başka bir görevi tamamla →
+   ilk görevin "N kez görmezden geldin" sayısı bir sonraki bildirimde artmış olur (sıfırlanmaz).
+4. Ana pencerede bir görevi düzenlerken Telegram'da `/mute 1h` → sessize alma çipi görünür ve düzenleme durur.
+5. Ayarlar → Yedek → yedekten geri yükle → veri tamamen yedekteki olur (birleştirilmez).

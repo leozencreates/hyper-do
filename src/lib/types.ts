@@ -1,4 +1,5 @@
 import type { Lang } from './i18n'
+import type { SaveResult } from './savemerge'
 
 export type Priority = 'high' | 'medium' | 'low'
 export type Recurrence = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'yearly' | 'custom'
@@ -572,7 +573,14 @@ export interface HyperDoApi {
   /** `telegram` = the Mini App inside the Telegram client: the data lives on the PC, reached over HTTP. */
   readonly kind: 'electron' | 'web' | 'capacitor' | 'telegram'
   load(): Promise<AppData>
-  save(data: AppData): Promise<void>
+  /**
+   * Saves the whole document. `baseRev` = the revision the caller last saw (platforms with `revision`): when the
+   * platform's data moved on since then, the save is merged and the result comes back in `SaveResult.data`.
+   * Without `baseRev` the document replaces the stored one (restore from backup).
+   */
+  save(data: AppData, baseRev?: number): Promise<SaveResult | void>
+  /** Number of the platform's latest commit (Electron). Missing → saves always replace, nothing to merge. */
+  revision?(): Promise<number>
   notifyTest(): Promise<void>
   permission(): NotifyPermission
   requestPermission(): Promise<NotifyPermission>
@@ -583,7 +591,7 @@ export interface HyperDoApi {
   onFocusTask(cb: (taskId: string) => void): () => void
   onReminded(cb: (taskId: string) => void): () => void
   /** Platform veriyi kendisi değiştirdiyse (Telegram komutu, takvimden içe aktarma) arayüzü günceller. */
-  onDataChanged?(cb: (data: AppData) => void): () => void
+  onDataChanged?(cb: (data: AppData, rev?: number) => void): () => void
   /** Telegram'a test mesajı gönderir; hata varsa metnini döndürür. */
   telegramTest?(): Promise<{ ok: boolean; error?: string }>
   /** Bot state for the Settings status line (Electron only; absent → no bot on this platform). */

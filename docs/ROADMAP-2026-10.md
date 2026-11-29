@@ -38,9 +38,9 @@ collected in `docs/MANUAL-TEST-2026-10.md` (Turkish, by platform, riskiest first
   WebDAV needs CORS incl. the `If-Match` / `If-None-Match` preflight; Android relies on `CapacitorHttp`'s patched
   `fetch` exposing `ETag` — unverified on a device.
 - **Desktop**: launch at login is applied only in packaged builds (`app.isPackaged`); macOS toast actions, `open-url`
-  and the DMG are untested on real hardware. The mini window is a second store instance: a renderer edit inside the
-  250 ms save debounce at the moment a `markNagged` commit broadcasts can lose that increment (pre-existing
-  cross-window race).
+  and the DMG are untested on real hardware. ~~The mini window is a second store instance: a renderer edit inside the
+  250 ms save debounce at the moment a `markNagged` commit broadcasts can lose that increment~~ — closed on
+  29 Nov 2026 (`docs/2026-11-29-save-revisions-design.md`).
 - **Updater**: unsigned builds (SmartScreen warning); `latest.yml` emission by `npm run dist` and the electron-updater
   runtime were not exercised in these runs. 0.1.0 installs do not auto-update to 0.2.0 (the updater ships with 0.2.0).
 - **Parser**: Turkish/Russian month names are recognised only after the day number (`15 ekim`, never `ekim 15`),
@@ -311,3 +311,7 @@ General rules for every item:
   created / last change / completed.
 - [x] **🎯 Up to three tasks in focus** (24 Nov 2026, spec `docs/2026-11-24-multi-focus-design.md`): `setFocused` /
   `MAX_FOCUS` in tasks.ts, the focus banner shows 2–3 compact cards side by side above the list.
+- [x] **Save revisions** (29 Nov 2026, spec `docs/2026-11-29-save-revisions-design.md`): window saves carry the
+  revision they started from; a save that is behind the main process (reminder counted, Telegram / quick add /
+  the other window changed something) is merged (`mergeStaleSave`, `savemerge.ts`) instead of overwriting, and a
+  window with unsaved edits is no longer replaced by incoming data.
