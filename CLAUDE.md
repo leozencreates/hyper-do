@@ -209,6 +209,7 @@ process, the browser build and Vitest.
 
 | Command               | What it does                                                                     |
 | --------------------- | -------------------------------------------------------------------------------- |
+| `npm start`           | One-click start (`scripts/start.mjs`): `npm install` when node_modules is missing/stale, `build:web` when dist-web is missing, then `dev` (`--web` / `npm run start:web` → `dev:web`). Double-click wrappers: `Hyper Do.command` (macOS), `Hyper Do.bat` (Windows) |
 | `npm run dev`         | Electron + Vite dev server with hot reload                                       |
 | `npm run dev:web`     | Browser-only dev server, http://localhost:5180 (`vite.web.config.ts`)            |
 | `npm run build`       | `tsc --noEmit` + Vite build for Electron → `dist/`, `dist-electron/`             |

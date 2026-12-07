@@ -7,6 +7,8 @@
   "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
+    "start": "node scripts/start.mjs",
+    "start:web": "node scripts/start.mjs --web",
     "dev": "vite",
     "dev:web": "vite --config vite.web.config.ts",
     "build": "tsc --noEmit && vite build",

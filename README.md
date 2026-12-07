@@ -164,9 +164,10 @@ Board cards are dragged with the mouse; there are no keyboard shortcuts for movi
 ```bash
 git clone https://github.com/leozencreates/hyper-do.git
 cd hyper-do
-npm install
-npm run dev        # Electron + Vite with hot reload
+npm start          # installs dependencies if needed, then Electron + Vite with hot reload
 ```
+
+Or just double-click **`Hyper Do.command`** (macOS) / **`Hyper Do.bat`** (Windows) in the project folder: same thing, no terminal needed. `npm run dev` still works if dependencies are already installed.
 
 To try it in the browser only:
 
