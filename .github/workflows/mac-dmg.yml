@@ -1,0 +1,55 @@
+name: macOS DMG
+
+# A DMG can only be built on macOS, so this runs on a GitHub-hosted Mac.
+# - Manually: Actions → macOS DMG → Run workflow (optionally give a release tag to attach the files to).
+# - Automatically: whenever a GitHub release is published, the DMGs are attached to it.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the DMGs to (e.g. v0.3.12). Empty = build artifact only.
+        required: false
+        default: ''
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test
+
+      - run: npm run build
+
+      - run: npm run build:web
+
+      # No Apple Developer certificate: the app is not notarized (ad-hoc signature at most).
+      # --publish never: the upload below is explicit, electron-builder must not publish on its own.
+      - name: Build DMG (Intel + Apple Silicon)
+        run: npx electron-builder --mac dmg --x64 --arm64 --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyper-do-mac-dmg
+          path: release/*.dmg
+          if-no-files-found: error
+
+      - name: Attach to the release
+        if: env.RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$RELEASE_TAG" release/*.dmg --clobber
