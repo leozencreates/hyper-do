@@ -37,10 +37,19 @@ jobs:
 
       - run: npm run build:web
 
-      # No Apple Developer certificate: the app is not notarized (ad-hoc signature at most).
-      # --publish never: the upload below is explicit, electron-builder must not publish on its own.
+      # No Apple Developer certificate: the app is ad-hoc signed (build.mac.identity "-", hardened runtime off)
+      # and not notarized. --publish never: the upload below is explicit, electron-builder must not publish on its own.
       - name: Build DMG (Intel + Apple Silicon)
         run: npx electron-builder --mac dmg --x64 --arm64 --publish never
+
+      # Fails the run when an app bundle is unsigned or its signature does not cover the whole bundle.
+      - name: Verify the ad-hoc signature
+        run: |
+          for app in release/mac*/*.app; do
+            echo "== $app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign --display --verbose=2 "$app" 2>&1 | grep -E 'Signature|Identifier|flags'
+          done
 
       - uses: actions/upload-artifact@v4
         with:

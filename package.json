@@ -70,6 +70,8 @@
       ],
       "category": "public.app-category.productivity",
       "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
       "artifactName": "Hyper-Do-${version}-${arch}.${ext}"
     }
   },
