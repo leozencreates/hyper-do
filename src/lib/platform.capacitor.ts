@@ -168,7 +168,8 @@ export function createCapacitorApi(): HyperDoApi {
   async function registerActions() {
     const lang = data.settings.language
     if (actionsLang === lang) return
-    try {
+    // Channels are Android-only. On iOS the call must not even be made: it does not settle there and `load()` awaits us.
+    if (!IS_IOS) try {
       // the urgent channel (#6 level 2); creating it again with the same id only renames it for the new language
       await LocalNotifications.createChannel({
         id: URGENT_CHANNEL_ID,
