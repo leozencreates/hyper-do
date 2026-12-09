@@ -608,6 +608,18 @@ web sürümünü kullan.
 6. Bilinen sınır: bulut istemcisi dosyayı **aynı mtime** ile teslim ederse değişiklik bir sonraki yerel değişikliğe
    kadar fark edilmez.
 
+### E4. Hyper Do sunucusu  (📁 `server/hyperdo-server.ts`, `server/cli.ts`; `src/lib/synctransport.ts` → `remoteTransport`; spec `docs/2026-12-09-sync-server-design.md`)
+
+1. `npm run build:web && npm run build:server`, `node dist-server/hyperdo-server.mjs add-user test`, sonra
+   `node dist-server/hyperdo-server.mjs` → konsolda adres, veri klasörü, "accounts: 1".
+2. Masaüstü: Ayarlar → Eşitleme → **Hyper Do sunucusu**, adres `http://127.0.0.1:8787`, kullanıcı + parola →
+   **Kimlik bilgilerini kaydet** → "Son eşitleme: az önce"; `hyperdo-server-data/docs/test.json` oluştu.
+3. Tarayıcıda `http://127.0.0.1:8787` → uygulama açılır; aynı ayarlar → masaüstündeki görevler **tek kopya** gelir.
+4. İki tarafta farklı görevleri değiştir → 60 sn içinde (ya da **Şimdi eşitle**) ikisi de iki tarafta.
+5. Yanlış parola → "Sunucu kullanıcı adı/parolayı kabul etmedi"; 10 yanlış denemeden sonra HTTP 429, 10 dk sonra geçer.
+6. Sunucuyu durdur → hata satırı, yerel veri dokunulmaz; yeniden başlat → kaldığı yerden sürer.
+7. HTTPS arkasında (Caddy / tünel) telefondan (Android, iOS) aynı adres + hesap → görevler gelir.
+
 ### E3. Eşitlenmeyenler
 
 1. A dili TR, B dili EN → eşitlemeden sonra her biri kendi dilinde.
@@ -635,3 +647,14 @@ web sürümünü kullan.
    ilk görevin "N kez görmezden geldin" sayısı bir sonraki bildirimde artmış olur (sıfırlanmaz).
 4. Ana pencerede bir görevi düzenlerken Telegram'da `/mute 1h` → sessize alma çipi görünür ve düzenleme durur.
 5. Ayarlar → Yedek → yedekten geri yükle → veri tamamen yedekteki olur (birleştirilmez).
+
+## H. iOS (spec `docs/2026-12-09-ios-app-design.md`)  (📁 `src/lib/platform.capacitor.ts` → `IS_IOS`, `room`; `ios/`)
+
+1. `npm run ios:sync`, `npm run ios:open`, Xcode'da takım seç, cihazda çalıştır → ilk ekran, çentik / alt çubuk taşmıyor.
+2. Bildirim izni ver; 1 dk aralıklı bir görev → uygulama **kapalıyken** bildirim gelir; basılı tut → **Bitirdim /
+   😴 30 dk / Odak** düğmeleri çalışır.
+3. 5 dk aralıklı 20 görev → Ayarlar'da iOS notu görünür; en yakın ~58 bildirim planlanır, sonuncusundan 1 dk sonra
+   "uygulamayı aç" bildirimi gelir; uygulamayı açınca plan yenilenir.
+4. Eşitleme: Hyper Do sunucusu ve WebDAV (CORS ayarı gerekmeden).
+5. Göreve fotoğraf ekle → "Fotoğraf Çek" kamera izni metnini gösterir, çökmez.
+

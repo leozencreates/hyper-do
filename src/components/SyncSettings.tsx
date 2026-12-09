@@ -29,7 +29,7 @@ function errorLine(t: ReturnType<typeof useT>, code: string): string {
 }
 
 /**
- * Settings → Sync (#16): Off / Folder / WebDAV, the folder or the file URL, write-only WebDAV credentials
+ * Settings → Sync (#16): Off / Server / Folder / WebDAV, the server address, the folder or the file URL, write-only credentials
  * (stored by the platform, never in AppData), status line and "Sync now". Folder mode only where the platform
  * offers a directory picker (Electron).
  */
@@ -71,6 +71,30 @@ export default function SyncSettings({ api, settings, onChange }: Props) {
   const line = status?.syncing ? t('sync_syncing') : status?.lastSyncAt ? (sinceMs < 60_000 ? t('sync_last_now') : t('sync_last', { t: relativeMinutes(sinceMs, lang) })) : t('sync_never')
   const error = status?.lastError ? errorLine(t, status.lastError) : null
 
+  const credentials = (
+    <>
+      <div className="grid2">
+        <label className="field">
+          <span>{t('sync_user')}</span>
+          <input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="off" spellCheck={false} />
+        </label>
+        <label className="field">
+          <span>
+            {t('sync_pass')}
+            {status?.credentialsSaved && <span className="tg-status ok"> · {t('sync_pass_saved')}</span>}
+          </span>
+          <input type="password" value={pass} placeholder={status?.credentialsSaved ? '••••••••' : ''} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
+        </label>
+      </div>
+      <div className="row">
+        <button type="button" className="ghost small" disabled={!user.trim() && !pass} onClick={() => void saveCreds()}>
+          {t('sync_save_creds')}
+        </button>
+        {credsMsg && <span className="hint">{credsMsg}</span>}
+      </div>
+    </>
+  )
+
   return (
     <div className="sync-section">
       <div className="field">
@@ -109,26 +133,20 @@ export default function SyncSettings({ api, settings, onChange }: Props) {
             <input className="mono" type="url" inputMode="url" value={s.webdavUrl} placeholder={t('sync_url_ph')} onChange={(e) => setSync({ webdavUrl: e.target.value.trim() })} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
           </label>
           <p className="hint">{t('sync_url_d')}</p>
-          <div className="grid2">
-            <label className="field">
-              <span>{t('sync_user')}</span>
-              <input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="off" spellCheck={false} />
-            </label>
-            <label className="field">
-              <span>
-                {t('sync_pass')}
-                {status?.credentialsSaved && <span className="tg-status ok"> · {t('sync_pass_saved')}</span>}
-              </span>
-              <input type="password" value={pass} placeholder={status?.credentialsSaved ? '••••••••' : ''} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
-            </label>
-          </div>
-          <div className="row">
-            <button type="button" className="ghost small" disabled={!user.trim() && !pass} onClick={() => void saveCreds()}>
-              {t('sync_save_creds')}
-            </button>
-            {credsMsg && <span className="hint">{credsMsg}</span>}
-          </div>
+          {credentials}
           <p className="hint">{t('sync_creds_hint')}</p>
+        </div>
+      )}
+
+      {s.mode === 'server' && (
+        <div className="indent sync-body">
+          <label className="field">
+            <span>{t('sync_server_url')}</span>
+            <input className="mono" type="url" inputMode="url" value={s.serverUrl} placeholder={t('sync_server_url_ph')} onChange={(e) => setSync({ serverUrl: e.target.value.trim() })} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+          </label>
+          <p className="hint">{t('sync_server_d')}</p>
+          {credentials}
+          <p className="hint">{t('sync_server_creds_hint')}</p>
         </div>
       )}
 

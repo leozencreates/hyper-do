@@ -89,7 +89,7 @@ function device(dav: ReturnType<typeof fakeDav>, init: Partial<AppData> = {}, cr
   let stateJson: string | null = JSON.stringify({ credentials: creds })
   const statuses: SyncStatus[] = []
   const dev: Device = {
-    data: normalizeData({ ...init, settings: { ...DEFAULT_SETTINGS, ...init.settings, sync: { mode, webdavUrl: url, folder: '' } } }, DEFAULT_SETTINGS, NOW),
+    data: normalizeData({ ...init, settings: { ...DEFAULT_SETTINGS, ...init.settings, sync: { mode, webdavUrl: url, folder: '', serverUrl: '' } } }, DEFAULT_SETTINGS, NOW),
     statuses,
     state: () => stateJson,
     engine: new SyncEngine({

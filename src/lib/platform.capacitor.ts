@@ -1,11 +1,12 @@
 /**
- * Android (Capacitor) uyarlaması.
+ * Android + iOS (Capacitor) uyarlaması.
  * Uygulama kapalıyken de dürtebilmek için hatırlatmalar yerel bildirim olarak ÖNCEDEN planlanır:
  * her kayıtta ve uygulama öne geldiğinde bekleyen bildirimler iptal edilip yeniden kurulur.
  * Bildirim düğmeleri (Bitirdim / 30 dk / Odak), "Paylaş → Hyper Do" ve Google girişi (Custom Tab) de burada.
  * Sabah özeti / akşam değerlendirmesi (#17) de önceden planlanır; ısrar sayacı (#6) her yeniden planlamada
  * önceki planın çalmış bildirimlerinden sayılır (`deliveredNags`).
  */
+import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications'
@@ -29,6 +30,12 @@ import type { CalendarSync } from './calsync'
 const PER_TASK_MAX = 48 // görev başına en fazla planlanan bildirim
 const TOTAL_MAX = 400 // Android alarm sınırının (500) altında kal
 const HORIZON_MS = 48 * 3_600_000 // 48 saat ileriye planla
+/**
+ * iOS keeps only the 64 soonest pending local notifications of an app and silently drops the rest, so the plan is
+ * cut to the soonest ones there (digests, the keep-alive and the test notification are reserved first).
+ */
+const IOS_PENDING_MAX = 64
+const IS_IOS = Capacitor.getPlatform() === 'ios'
 const TEST_ID = 999_999
 /** Digest notification ids (above every task block: `hashId` stays below 2 000 000). */
 const DIGEST_ID_BASE = 3_000_000
@@ -115,7 +122,8 @@ export function createCapacitorApi(): HyperDoApi {
   }
 
   const calendar = createBrowserCalendar(() => data, mutate, {
-    googleSupported: () => androidClientId().length > 0,
+    // iOS: the sign-in needs an iOS OAuth client and was never tried there → the block shows "not supported" for now
+    googleSupported: () => !IS_IOS && androidClientId().length > 0,
     googleClient: (g) => ({ clientId: g.androidClientId, clientSecret: '' }),
     connect: androidConnect,
   })
@@ -223,7 +231,10 @@ export function createCapacitorApi(): HyperDoApi {
       const active = data.tasks.filter((t) => !t.archived && !isBlocked(t, data.tasks) && t.completedAt === null && t.remindEveryMin > 0)
       // Öncelik: odak > gecikmiş > yüksek öncelik; kota dolarsa en az önemliler düşer
       active.sort((a, b) => Number(b.focused) - Number(a.focused) || Number(b.dueAt !== null && b.dueAt < now) - Number(a.dueAt !== null && a.dueAt < now))
-      const perTask = Math.max(4, Math.min(PER_TASK_MAX, Math.floor(TOTAL_MAX / Math.max(1, active.length))))
+      const digestPlan = planDigestTimes(data.settings, now, HORIZON_MS)
+      /** Reminder slots: everything on Android, what is left of the system limit on iOS (− digests, keep-alive, test). */
+      const room = IS_IOS ? Math.max(0, IOS_PENDING_MAX - digestPlan.length - 2) : TOTAL_MAX
+      const perTask = Math.max(4, Math.min(PER_TASK_MAX, Math.floor(room / Math.max(1, active.length))))
       const list: LocalNotificationSchema[] = []
       for (const task of active) {
         const base = hashId(task.id)
@@ -272,19 +283,23 @@ export function createCapacitorApi(): HyperDoApi {
         if (data.settings.reminderHourlyLimit > 0 && deliveryTimes.length >= data.settings.reminderHourlyLimit) continue
         deliveryTimes.push(at); accepted.push(n)
       }
+      // iOS: only the soonest `room` survive; the keep-alive then fires right after the last one instead of at +47 h
+      const truncated = IS_IOS && accepted.length > room
+      if (truncated) accepted.length = room
       list.splice(0, list.length, ...accepted)
       const nextDeliveries = [...recentDeliveries, ...accepted.map((n) => n.schedule!.at!.getTime())]
       for (const key of Object.keys(plan)) delete plan[key]
       for (const n of list) for (const id of (n.extra?.taskIds ?? [n.extra.taskId]) as string[]) (plan[id] ??= []).push(n.schedule!.at!.getTime())
       // #17: morning digest / evening (Sunday: weekly) review, rendered as of their fire time
-      planDigestTimes(data.settings, now, HORIZON_MS).forEach((p, i) => {
+      digestPlan.forEach((p, i) => {
         const d = buildDigest(data, p.at, data.settings.language, p.kind)
         list.push({ id: DIGEST_ID_BASE + i, title: d.title, body: d.body, largeBody: d.body, schedule: { at: new Date(p.at), allowWhileIdle: true }, extra: { digest: p.kind }, autoCancel: true })
       })
       // keep-alive: every replan moves it 47 h ahead, so it only fires when the app was not opened for that long
       if (list.length) {
         const lang = data.settings.language
-        list.push({ id: KEEPALIVE_ID, title: translate(lang, 'notif_keepalive_title'), body: translate(lang, 'notif_keepalive_body'), schedule: { at: new Date(now + KEEPALIVE_AFTER_MS), allowWhileIdle: true }, extra: { keepalive: true }, autoCancel: true })
+        const keepaliveAt = truncated ? accepted[accepted.length - 1].schedule!.at!.getTime() + 60_000 : now + KEEPALIVE_AFTER_MS
+        list.push({ id: KEEPALIVE_ID, title: translate(lang, 'notif_keepalive_title'), body: translate(lang, 'notif_keepalive_body'), schedule: { at: new Date(keepaliveAt), allowWhileIdle: true }, extra: { keepalive: true }, autoCancel: true })
       }
       // the plan only counts once it is really scheduled (a failed schedule must not turn into phantom nags)
       if (list.length) await LocalNotifications.schedule({ notifications: list })
@@ -347,6 +362,7 @@ export function createCapacitorApi(): HyperDoApi {
 
   return {
     kind: 'capacitor',
+    os: IS_IOS ? 'ios' : 'android',
     async load() {
       try {
         const { value } = await Preferences.get({ key: DATA_STORAGE_KEY })

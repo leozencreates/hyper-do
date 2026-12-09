@@ -1,10 +1,10 @@
 /**
- * Browser-side sync bridge (web / PWA / Capacitor): runs the SyncEngine in the page over WebDAV. The state
+ * Browser-side sync bridge (web / PWA / Capacitor): runs the SyncEngine in the page over WebDAV or a Hyper Do sync server. The state
  * (device id, last token, credentials) lives in the store the platform passes in — localStorage on the web,
  * Capacitor Preferences on Android — never in AppData. (Electron has its own bridge in the main process.)
  */
 import { SyncEngine } from './syncengine'
-import { WebDavTransport } from './synctransport'
+import { remoteTransport } from './synctransport'
 import { createEmitter } from './emitter'
 import type { AppData, SyncApi, SyncStatus } from './types'
 
@@ -38,7 +38,7 @@ export function createBrowserSync(getData: () => AppData, mutate: (fn: (d: AppDa
   const engine = new SyncEngine({
     getData,
     mutate,
-    transport: (s, c) => (s.mode === 'webdav' && s.webdavUrl.trim() ? new WebDavTransport({ url: s.webdavUrl, username: c.username, password: c.password }) : null),
+    transport: (s, c) => remoteTransport(s, c),
     loadState: () => store.load(),
     saveState: (json) => store.save(json),
     onStatus: status.emit,

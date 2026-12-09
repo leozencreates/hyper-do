@@ -2,7 +2,8 @@
 
 Hyper Do is an ADHD-friendly personal to-do app (React 19 + TypeScript + Vite) that keeps reminding you about a
 task at a per-task interval until you mark it done. It ships as an Electron app (Windows/macOS, tray, Telegram bot),
-an Android app (Capacitor, pre-scheduled local notifications) and a PWA. No server, no account; all data is local.
+Android and iOS apps (Capacitor, pre-scheduled local notifications) and a PWA. No hosted service, no account; all data
+is local. An optional self-hosted sync server (`server/`) gives every device one address.
 Calendars (Google two-way, ICS feeds) and Telegram are optional and talk directly to those services.
 
 ## Architecture map
@@ -19,6 +20,12 @@ electron/miniapp-server.ts  Mini App server (D1, no `electron` import): node:htt
                         PUT = parseSyncDoc → mergeData(desktop, phone) → applySyncDoc → host.mutate; 400 on garbage), auth on
                         every /api/* via tg-auth (401 missing/invalid, 403 ≠ settings.telegram.chatId), blankSecrets (token,
                         pairCode, Google clientSecret). Host { getData, rev, mutate, staticDir, now? }
+server/hyperdo-server.ts  Optional self-hosted sync server (spec 2026-12-09-sync-server-design.md; no `electron` import, node only):
+                        GET /api/health, GET|HEAD|PUT /api/sync = one SyncDoc per account (<data>/docs/<user>.json, ETag =
+                        sha256, If-Match / If-None-Match → 412, parseSyncDoc → 400, never merges), Basic auth via UserStore
+                        (<data>/users.json, scrypt, re-read on mtime change; 10 failures / 10 min per address → 429), open CORS,
+                        static dist-web (`/` → index.html). server/cli.ts = serve | add-user | remove-user | list-users,
+                        bundled by vite.server.config.ts → dist-server/hyperdo-server.mjs
 electron/tg-auth.ts     validateInitData(initData, botToken, nowSec, maxAge 7 d) per Telegram docs (HMAC "WebAppData" → secret,
                         HMAC over sorted key=value lines, timingSafeEqual) → { ok, userId, authDate } | { error: hash |
                         expired | malformed }; initDataHash (test fixtures), initDataFromHeader ("tma <initData>")
@@ -99,7 +106,8 @@ src/lib/tg-bridge.ts    Telegram WebApp SDK bridge (every call optional-chained)
                         --bg-3/--text/--text-2/--text-3/--sky/--tg-button/--tg-button-text/--danger, themeChanged),
                         pushBackButton (stack; Modal.tsx registers once per mount), tgHaptic
 src/lib/platform.web.ts        Browser/PWA adapter: localStorage + Web Notifications, runs collectDueReminders itself
-src/lib/platform.capacitor.ts  Android adapter: Capacitor Preferences + LocalNotifications scheduled 48 h ahead (reminders,
+src/lib/platform.capacitor.ts  Android + iOS adapter (`os`: 'android' | 'ios'; iOS spec 2026-12-09-ios-app-design.md: plan cut to the
+                        64-pending-notification limit, keep-alive right after the last planned one): Capacitor Preferences + LocalNotifications scheduled 48 h ahead (reminders,
                         i-th built with nagCount + i, plus digests from DIGEST_ID_BASE; nag plan in Preferences
                         `hyperdo-nag-plan`, counted at the next replan; plannedEscalation ≥ 2 → channel `hyperdo-urgent`,
                         importance 5, 🚨 title = the Android counterpart of the mini window) with action type HYPERDO_TASK (done/snooze30/
@@ -120,9 +128,11 @@ src/lib/syncengine.ts   SyncEngine({getData, mutate, transport(settings, creds),
                         transport), 60 s timer, in-flight guard, status {enabled, transport, lastSyncAt, lastError,
                         syncing, credentialsSaved}. State (deviceId, lastToken, credentials) via loadState/saveState
 src/lib/synctransport.ts  SyncTransport interface + WebDavTransport (GET/If-None-Match, PUT If-Match | If-None-Match: *,
-                        Basic auth, weak ETags stripped, HEAD fallback), SyncConflictError, SyncTransportError(code)
+                        Basic auth, weak ETags stripped, HEAD fallback), SyncConflictError, SyncTransportError(code);
+                        syncServerUrl(base) → <base>/api/sync, remoteTransport(settings, creds) = the transport for modes
+                        `webdav` and `server` (settings.sync.serverUrl), shared by Electron main and platform.sync.ts
 src/lib/platform.sync.ts  createBrowserSync(getData, mutate, store) → HyperDoApi.sync for web (localStorage) + Android
-                        (Preferences key `hyperdo-sync`); WebDAV only
+                        (Preferences key `hyperdo-sync`); WebDAV + Hyper Do server
 src/lib/calsync.ts      Calendar sync engine (pure): Google pull/push + ICS feeds → CalendarEvent[], auto-import tasks
 src/lib/gcal.ts, ics.ts, calendar-links.ts   Google client, iCalendar parser/writer, "add to calendar" links, googleEventBody
                         (+ reminders from settings.calendar.google.eventReminders via eventReminders(); spec
@@ -198,7 +208,8 @@ docs/                   ROADMAP-2026-10.md (feature roadmap with `[x]` status, "
 
 Tests: `src/lib/*.test.ts` (attachments, calendar-links, calsync, data, dates, deeplink, digest, full-backup, gcal, ics, parse,
 planning, history, printout, reminder, share, sound, stats, routine, savemerge, sync, syncengine, tasks, telegram-commands, whatnow) and `electron/telegram.test.ts`,
-`electron/syncfolder.test.ts`, `electron/miniapp-server.test.ts`, `electron/tg-auth.test.ts`, `electron/tunnel.test.ts` — 30 files, 558 tests.
+`electron/syncfolder.test.ts`, `electron/miniapp-server.test.ts`, `electron/tg-auth.test.ts`, `electron/tunnel.test.ts`,
+`server/hyperdo-server.test.ts` — 31 files, 581 tests.
 
 Data flow: renderer edits `AppData` → debounced `platform.save` → Electron main `commit()` writes the JSON file and
 syncs reminder counters. Platform-side changes (Telegram, calendar import) come back via `onDataChanged`.
@@ -214,7 +225,9 @@ process, the browser build and Vitest.
 | `npm run dev:web`     | Browser-only dev server, http://localhost:5180 (`vite.web.config.ts`)            |
 | `npm run build`       | `tsc --noEmit` + Vite build for Electron → `dist/`, `dist-electron/`             |
 | `npm run build:web`   | `tsc --noEmit` + PWA build → `dist-web/` (index.html + tg.html, the Mini App entry)  |
-| `npm test`            | `vitest run` (`vitest.config.ts`, node env, `src/**/*.test.ts` + `electron/**/*.test.ts`) |
+| `npm run build:server` | `tsc --noEmit` + `vite.server.config.ts` → `dist-server/hyperdo-server.mjs` (self-contained); `npm run server` runs it (`add-user <name>` first) |
+| `npm run ios:sync`    | `build:web` + `cap sync ios`; `npm run ios:open` opens `ios/App/App.xcodeproj` (Xcode, SPM, no CocoaPods) |
+| `npm test`            | `vitest run` (`vitest.config.ts`, node env, `src/**/*.test.ts` + `electron/**/*.test.ts` + `server/**/*.test.ts`) |
 | `npm run dist`        | `build` + `build:web` + Windows NSIS installer → `%LOCALAPPDATA%\hyperdo-release\`, then `scripts/copy-release.mjs` copies the setup .exe into the repo's `release/` |
 | `npm run android:apk` | `build:web` + `cap sync` + Gradle debug APK; uses the portable JDK under `.tools` |
 
@@ -257,6 +270,11 @@ process, the browser build and Vitest.
 - `build.files` excludes `node_modules/@capacitor/**`: those packages carry Android Gradle `build/` output whose paths
   exceed 260 chars under `C:\Program Files\Hyper Do\resources\app.asar.unpacked`, which made the NSIS copy fail with
   "Hyper Do kapatılamaz" (appCannotBeClosed). Electron never loads them (Vite bundles the web code).
+- Sync server: it stores whatever valid `SyncDoc` a device pushes and never merges — keep merge logic in the clients
+  (`mergeData`), or old and new app versions stop being able to share one server. `server/` must stay free of
+  `electron` imports and npm dependencies (the bundle runs without `node_modules`).
+- iOS drops everything beyond the 64 soonest pending local notifications without an error; any new pre-scheduled
+  notification kind in `platform.capacitor.ts` must be counted in `room`. `ios/App/App/public` is generated.
 - `vite.config.ts` loads `vite-plugin-electron`; Vitest must use `vitest.config.ts` only.
 - `DEFAULT_SETTINGS` reads `import.meta.env.VITE_GOOGLE_CLIENT_ID/_SECRET` with optional chaining so it also works
   in Node (Electron main, Vitest).

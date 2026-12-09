@@ -315,3 +315,10 @@ General rules for every item:
   revision they started from; a save that is behind the main process (reminder counted, Telegram / quick add /
   the other window changed something) is merged (`mergeStaleSave`, `savemerge.ts`) instead of overwriting, and a
   window with unsaved edits is no longer replaced by incoming data.
+- [x] **Hyper Do sync server** (9 Dec 2026, spec `docs/2026-12-09-sync-server-design.md`): optional self-hosted hub
+  (`server/`, `npm run build:server`) — one sync document per account behind Basic auth + ETag preconditions, and the
+  web app served from the same address; sync mode **Hyper Do server** on every platform (`remoteTransport`).
+  Docker image not built yet.
+- [x] **iOS app** (9 Dec 2026, spec `docs/2026-12-09-ios-app-design.md`): Capacitor `ios/` project, 64-notification
+  planning, `HyperDoApi.os`. Builds and starts in the simulator; device test, share extension, Google sign-in and
+  store signing are open.

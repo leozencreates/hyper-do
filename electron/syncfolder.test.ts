@@ -60,7 +60,7 @@ describe('FolderTransport', () => {
     const make = (init: Partial<AppData>) => {
       let state: string | null = null
       const dev = {
-        data: normalizeData({ ...init, settings: { ...DEFAULT_SETTINGS, sync: { mode: 'folder' as const, webdavUrl: '', folder: dir } } }, DEFAULT_SETTINGS, NOW),
+        data: normalizeData({ ...init, settings: { ...DEFAULT_SETTINGS, sync: { mode: 'folder' as const, webdavUrl: '', folder: dir, serverUrl: '' } } }, DEFAULT_SETTINGS, NOW),
         engine: null as unknown as SyncEngine,
         ids: () => dev.data.tasks.map((t) => t.id).sort(),
       }

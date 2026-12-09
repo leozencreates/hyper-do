@@ -98,7 +98,7 @@ export default function SettingsPanel({ settings, data, cal, onChange, onImport,
         checked={settings.escalation.enabled}
         onChange={(v) => set('escalation', { ...settings.escalation, enabled: v })}
         label={t('s_escalation')}
-        desc={t(platform.kind === 'capacitor' ? 's_escalation_d_android' : 's_escalation_d')}
+        desc={t(platform.os === 'ios' ? 's_escalation_d_ios' : platform.kind === 'capacitor' ? 's_escalation_d_android' : 's_escalation_d')}
       />
       {settings.escalation.enabled && (
         <div className="row indent pomodoro-row">
@@ -180,7 +180,7 @@ export default function SettingsPanel({ settings, data, cal, onChange, onImport,
       <AboutSection settings={settings} onChange={onChange} />
 
       {platform.kind === 'web' && <p className="hint">{t('web_note')}</p>}
-      {platform.kind === 'capacitor' && <p className="hint">{t('android_note')}</p>}
+      {platform.kind === 'capacitor' && <p className="hint">{t(platform.os === 'ios' ? 'ios_note' : 'android_note')}</p>}
 
       <div className="modal-actions">
         <button className="ghost" onClick={() => void platform.notifyTest()}>

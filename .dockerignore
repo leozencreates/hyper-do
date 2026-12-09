@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-electron
+dist-server
+release
+android
+ios
+.tools
+.git
+hyperdo-server-data

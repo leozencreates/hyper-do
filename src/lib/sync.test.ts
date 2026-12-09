@@ -280,8 +280,8 @@ describe('tombstone helpers and normalisation', () => {
   it('normalizeDeleted prunes after 30 days and normalizeData defaults `deleted` to []', () => {
     expect(normalizeDeleted([{ id: 'a', at: NOW - TOMBSTONE_TTL_MS + 1 }, { id: 'b', at: NOW - TOMBSTONE_TTL_MS - 1 }, { id: '', at: NOW }, { id: 'c', at: 'x' }, null], NOW)).toEqual([{ id: 'a', at: NOW - TOMBSTONE_TTL_MS + 1 }])
     expect(normalizeData({ tasks: [] }).deleted).toEqual([])
-    expect(normalizeData({ tasks: [] }).settings.sync).toEqual({ mode: 'off', webdavUrl: '', folder: '' })
-    expect(normalizeData({ tasks: [], settings: { sync: { mode: 'bogus' as never, webdavUrl: 'https://x/y.json', folder: 7 as never } } as never }).settings.sync).toEqual({ mode: 'off', webdavUrl: 'https://x/y.json', folder: '' })
+    expect(normalizeData({ tasks: [] }).settings.sync).toEqual({ mode: 'off', webdavUrl: '', folder: '', serverUrl: '' })
+    expect(normalizeData({ tasks: [], settings: { sync: { mode: 'bogus' as never, webdavUrl: 'https://x/y.json', folder: 7 as never } } as never }).settings.sync).toEqual({ mode: 'off', webdavUrl: 'https://x/y.json', folder: '', serverUrl: '' })
   })
 })
 

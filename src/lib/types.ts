@@ -154,11 +154,11 @@ export interface Tombstone {
 /** Tombstones older than this are forgotten (30 days). */
 export const TOMBSTONE_TTL_MS = 30 * 24 * 3_600_000
 
-export type SyncMode = 'off' | 'folder' | 'webdav'
-export const SYNC_MODES: SyncMode[] = ['off', 'folder', 'webdav']
+export type SyncMode = 'off' | 'folder' | 'webdav' | 'server'
+export const SYNC_MODES: SyncMode[] = ['off', 'server', 'folder', 'webdav']
 
 /**
- * Cross-device sync (#16). Only the location lives here; the WebDAV username/password are kept in the
+ * Cross-device sync (#16). Only the location lives here; the WebDAV / server username and password are kept in the
  * platform state store (never in AppData, never in backups).
  */
 export interface SyncSettings {
@@ -167,6 +167,8 @@ export interface SyncSettings {
   webdavUrl: string
   /** Folder (Electron only): a directory such as a OneDrive / Dropbox / Syncthing folder; the file is `<folder>/hyperdo-sync.json`. */
   folder: string
+  /** Hyper Do sync server (`server/hyperdo-server.ts`): its base address, e.g. `https://do.example.com`; the document is `<serverUrl>/api/sync`. Default: ''. */
+  serverUrl: string
 }
 
 /** Escalation ladder thresholds (number of ignored reminders). */
@@ -456,7 +458,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoUpdate: true,
   mutedUntil: null,
   digest: { enabled: true, time: '08:00', evening: false, eveningTime: '20:00' },
-  sync: { mode: 'off', webdavUrl: '', folder: '' },
+  sync: { mode: 'off', webdavUrl: '', folder: '', serverUrl: '' },
   miniApp: { mode: 'off', publicUrl: '' },
 }
 
@@ -548,12 +550,12 @@ export interface ConnectionApi {
 export interface SyncStatus {
   /** `settings.sync.mode !== 'off'` */
   enabled: boolean
-  transport: 'folder' | 'webdav' | null
+  transport: 'folder' | 'webdav' | 'server' | null
   lastSyncAt: number | null
   /** Error code (`not_configured`, `unauthorized`, `conflict`, `invalid_file`) or a raw message; null when the last cycle succeeded. */
   lastError: string | null
   syncing: boolean
-  /** WebDAV username/password are stored in the platform state store (the UI shows "saved" instead of the password). */
+  /** WebDAV / server username and password are stored in the platform state store (the UI shows "saved" instead of the password). */
   credentialsSaved: boolean
 }
 
@@ -561,7 +563,7 @@ export interface SyncStatus {
 export interface SyncApi {
   status(): Promise<SyncStatus>
   syncNow(): Promise<void>
-  /** Stores the WebDAV username/password in the platform state store (not in AppData). */
+  /** Stores the WebDAV / server username and password in the platform state store (not in AppData). */
   setCredentials(username: string, password: string): Promise<void>
   /** Electron only: directory picker for the folder transport; resolves with the path or null when cancelled. */
   pickFolder?(): Promise<string | null>
@@ -572,6 +574,8 @@ export interface SyncApi {
 export interface HyperDoApi {
   /** `telegram` = the Mini App inside the Telegram client: the data lives on the PC, reached over HTTP. */
   readonly kind: 'electron' | 'web' | 'capacitor' | 'telegram'
+  /** Native mobile shell (`kind === 'capacitor'`): which system it runs on. Missing everywhere else. */
+  readonly os?: 'android' | 'ios'
   load(): Promise<AppData>
   /**
    * Saves the whole document. `baseRev` = the revision the caller last saw (platforms with `revision`): when the

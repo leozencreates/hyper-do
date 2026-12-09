@@ -112,6 +112,7 @@ export function normalizeSyncSettings(s: Partial<SyncSettings> | null | undefine
     mode: SYNC_MODES.includes(s?.mode as SyncMode) ? (s!.mode as SyncMode) : base.mode,
     webdavUrl: typeof s?.webdavUrl === 'string' ? s.webdavUrl : base.webdavUrl,
     folder: typeof s?.folder === 'string' ? s.folder : base.folder,
+    serverUrl: typeof s?.serverUrl === 'string' ? s.serverUrl : base.serverUrl,
   }
 }
 

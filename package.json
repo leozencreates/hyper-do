@@ -13,6 +13,8 @@
     "dev:web": "vite --config vite.web.config.ts",
     "build": "tsc --noEmit && vite build",
     "build:web": "tsc --noEmit && vite build --config vite.web.config.ts",
+    "build:server": "tsc --noEmit && vite build --config vite.server.config.ts",
+    "server": "node dist-server/hyperdo-server.mjs",
     "preview:web": "vite preview --config vite.web.config.ts",
     "test": "vitest run",
     "dist": "npm run build && npm run build:web && electron-builder --win --config.directories.output=%LOCALAPPDATA%/hyperdo-release && node scripts/copy-release.mjs",
@@ -20,6 +22,8 @@
     "android:sync": "npm run build:web && npx cap sync android",
     "android:open": "npx cap open android",
     "android:run": "npm run android:sync && npx cap run android",
+    "ios:sync": "npm run build:web && npx cap sync ios",
+    "ios:open": "npx cap open ios",
     "android:apk": "npm run android:sync && cd android && gradlew assembleDebug"
   },
   "build": {
@@ -95,6 +99,7 @@
     "@capacitor/app": "^8.1.2",
     "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.5.3",
+    "@capacitor/ios": "^8.6.3",
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/preferences": "^8.0.1",
     "electron-updater": "^6.8.9",

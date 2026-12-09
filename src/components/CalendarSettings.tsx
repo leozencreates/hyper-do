@@ -31,7 +31,7 @@ export default function CalendarSettings({ settings, tasks, cal, onChange }: Pro
   const g = status?.google
   const isElectron = platform.kind === 'electron'
   const isWeb = platform.kind === 'web'
-  const isAndroid = platform.kind === 'capacitor'
+  const isAndroid = platform.kind === 'capacitor' && platform.os !== 'ios'
 
   const [busy, setBusy] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)

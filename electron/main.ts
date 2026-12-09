@@ -7,7 +7,7 @@ import { activeFocusTaskId, reminderSummary, buildNotification, collectDueRemind
 import { bumpChanged, snoozeTask, taskFromQuickAdd, touchTask } from '../src/lib/tasks'
 import { mergeStaleSave, RevisionLog, type SaveResult } from '../src/lib/savemerge'
 import { SyncEngine } from '../src/lib/syncengine'
-import { WebDavTransport } from '../src/lib/synctransport'
+import { remoteTransport } from '../src/lib/synctransport'
 import { FolderTransport } from './syncfolder'
 import { completeInData } from '../src/lib/stats'
 import { splitBrainDump } from '../src/lib/parse'
@@ -267,8 +267,7 @@ const sync = new SyncEngine({
   mutate: (fn) => commit(fn(data), { bump: false }),
   transport(s, creds) {
     if (s.mode === 'folder') return s.folder.trim() ? new FolderTransport(s.folder.trim()) : null
-    if (s.mode === 'webdav') return s.webdavUrl.trim() ? new WebDavTransport({ url: s.webdavUrl, username: creds.username, password: creds.password }) : null
-    return null
+    return remoteTransport(s, creds)
   },
   loadState() {
     try {

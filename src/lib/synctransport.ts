@@ -7,10 +7,14 @@
  *    a `412 Precondition Failed` becomes `SyncConflictError` and the engine re-pulls, merges and retries once.
  *    Works with the global `fetch` (Electron main, browsers; on Android Capacitor's native HTTP plugin backs
  *    `fetch`) or any `fetchImpl` with the same shape (tests use an in-memory fake).
+ *  - The Hyper Do sync server (`server/hyperdo-server.ts`, mode `server`) speaks the same GET / PUT + ETag subset on
+ *    `<serverUrl>/api/sync`, so it is a `WebDavTransport` with `kind: 'server'` (`remoteTransport` builds both).
  *  - The folder transport (Electron only, file mtime as the token) lives in `electron/syncfolder.ts`.
  */
 
-export type SyncTransportKind = 'folder' | 'webdav'
+import type { SyncSettings } from './types'
+
+export type SyncTransportKind = 'folder' | 'webdav' | 'server'
 
 export type PullResult =
   /** The file does not exist yet (404 / ENOENT): start from an empty document. */
@@ -77,6 +81,8 @@ export interface WebDavOptions {
   password?: string
   fetchImpl?: FetchLike
   timeoutMs?: number
+  /** Reported in the sync status; default 'webdav'. */
+  kind?: 'webdav' | 'server'
 }
 
 /** UTF-8 safe base64 (credentials may contain non-ASCII characters). */
@@ -104,13 +110,14 @@ export function normalizeWebDavUrl(raw: string): string {
 }
 
 export class WebDavTransport implements SyncTransport {
-  readonly kind = 'webdav' as const
+  readonly kind: 'webdav' | 'server'
   private readonly url: string
   private readonly auth: string | null
   private readonly fetchImpl: FetchLike
   private readonly timeoutMs: number
 
   constructor(opts: WebDavOptions) {
+    this.kind = opts.kind ?? 'webdav'
     this.url = normalizeWebDavUrl(opts.url)
     const u = opts.username ?? ''
     const p = opts.password ?? ''
@@ -161,4 +168,29 @@ export class WebDavTransport implements SyncTransport {
     }
     return ''
   }
+}
+
+// ---- Hyper Do sync server ----
+
+/**
+ * Address of the document on a Hyper Do sync server: `https://do.example.com/` → `https://do.example.com/api/sync`
+ * (a pasted `/api/sync` or `/api/health` suffix is tolerated). '' when the input is not an http(s) address.
+ */
+export function syncServerUrl(raw: string): string {
+  const base = normalizeWebDavUrl(raw)
+    .replace(/[?#].*$/, '')
+    .replace(/\/+$/, '')
+    .replace(/\/api(\/(sync|health))?$/i, '')
+    .replace(/\/+$/, '')
+  return /^https?:\/\/[^/\s]+/.test(base) ? `${base}/api/sync` : ''
+}
+
+/** The HTTP transport for the current settings (`webdav` / `server`), or null when that mode is off or has no address yet. */
+export function remoteTransport(s: SyncSettings, creds: { username: string; password: string }, fetchImpl?: FetchLike): WebDavTransport | null {
+  if (s.mode === 'webdav') return s.webdavUrl.trim() ? new WebDavTransport({ url: s.webdavUrl, username: creds.username, password: creds.password, fetchImpl }) : null
+  if (s.mode === 'server') {
+    const url = syncServerUrl(s.serverUrl)
+    return url ? new WebDavTransport({ url, username: creds.username, password: creds.password, fetchImpl, kind: 'server' }) : null
+  }
+  return null
 }

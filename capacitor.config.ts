@@ -7,6 +7,9 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#0f1117',
   },
+  ios: {
+    backgroundColor: '#0f1117',
+  },
   plugins: {
     // Native HTTP for fetch(): lets ICS/webcal calendar feeds load without CORS limits.
     CapacitorHttp: { enabled: true },

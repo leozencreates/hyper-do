@@ -153,6 +153,7 @@ Board cards are dragged with the mouse; there are no keyboard shortcuts for movi
 | Telegram Mini App (any phone with Telegram) | Settings → Telegram → **Mini App** on the desktop app, then the ☰ **Hyper Do** button in your bot chat | None of its own — the desktop app and the bot remind you; the Mini App is the screen you act on | The full UI on the PC's data: Today / Week / Board / Done, quick add, editor, brain dump, stats; changes merge into the desktop within seconds (see [Telegram Mini App](#telegram-mini-app)) |
 | macOS (Electron) | `npm run dist:mac` (must run on a Mac) | Stays in the Dock, notifies when the window is closed; notification actions Done / 30 min | Same as Windows (untested on real hardware) |
 | Android (Capacitor) | `npm run android:apk` → `android/app/build/outputs/apk/debug/app-debug.apk` | Notifies even when the app is closed: reminders are scheduled 48 h ahead as local notifications and extended on every launch; every notification has **✓ Done / 😴 30 min / 🎯 Focus** buttons | Share target ("Share → Hyper Do"), Google Calendar (two-way) when an Android OAuth client is configured, ICS feeds, WebDAV sync, morning digest / evening review, urgent notifications for ignored reminders. No Telegram |
+| iPhone / iPad (Capacitor) | `npm run ios:sync`, then build in Xcode (see [Building for iOS](#building-for-ios)) | Notifies while the app is closed: the 64 soonest reminders are scheduled as local notifications (system limit) and renewed on every launch; **✓ Done / 😴 30 min / 🎯 Focus** buttons | ICS feeds, WebDAV + Hyper Do server sync, digests. No share target, Google sign-in or Telegram yet; untested on a real device |
 | Web / iPhone / iPad (PWA) | `npm run dev:web` or publish the `dist-web` folder | Only while the tab or the home-screen app is **open** | Google (two-way) + ICS feeds (some providers block CORS), WebDAV sync (server needs CORS) |
 
 "Add to calendar" links, `.ics` export and JSON backup work everywhere.
@@ -234,7 +235,8 @@ Everything is in one Settings dialog (⚙ in the sidebar). Groups marked *deskto
 | | Google Calendar | — | Client ID + secret (desktop/web) or Android Client ID (Android); Connect / Disconnect, calendars to show, **Send tasks to Google Calendar** (off), Sync now |
 | | Calendar feeds (ICS / webcal) | — | name + URL per feed, enable/disable, delete |
 | | Export tasks (.ics) | — | all open tasks with a due date |
-| 🔄 Sync between devices | Mode | off | Off · Folder *(desktop)* · WebDAV |
+| 🔄 Sync between devices | Mode | off | Off · Hyper Do server · Folder *(desktop)* · WebDAV |
+| | Server address, username, password | — | your own [sync server](#sync-server-your-own-hub); **Save credentials** stores them outside the data file |
 | | Folder | — | Choose… (directory picker) |
 | | WebDAV file URL, username, password | — | **Save credentials** stores them outside the data file; status line, Sync now |
 | Backup | Export JSON / Import JSON | — | import asks for confirmation and replaces the data |
@@ -408,11 +410,12 @@ Optional for distributors: a `.env` with `VITE_GOOGLE_CLIENT_ID` / `VITE_GOOGLE_
 
 ## Sync between devices
 
-Hyper Do has no server, so sync works through a file **you** host: every device reads and writes the same
+Hyper Do has no hosted service, so sync works through a file **you** host (on your own [sync server](#sync-server-your-own-hub), a WebDAV cloud or a folder): every device reads and writes the same
 `hyperdo-sync.json`, and a merge that never loses data reconciles the copies. Settings → **🔄 Sync between devices**:
 
 | Mode | Where | Platforms |
 |---|---|---|
+| **Hyper Do server** | Your own small server (below): one address + account on every device; the same address opens the app in a browser | Windows/macOS, Android, iOS, web/PWA |
 | **WebDAV** | One JSON file on any WebDAV server, written with `If-Match`/ETag so two devices never overwrite each other blindly | Windows/macOS, Android, web/PWA |
 | **Folder** | `hyperdo-sync.json` inside a directory that another tool mirrors between your computers (OneDrive, Dropbox, Google Drive, Syncthing…) | Windows/macOS |
 
@@ -424,6 +427,31 @@ that removes the task on the other devices unless they edited it *after* the del
 take the maximum per day, the focus log is unioned. A delivered reminder does not count as an edit, so a nagging PC never
 overwrites a change you made on the phone (nag counters may therefore differ per device). Sync runs 2 s after every change,
 every 60 s, when the folder changes, and on **Sync now**; the status line shows the last sync and any error.
+
+### Sync server (your own hub)
+
+Optional: one small Node process (no database, no dependencies) that every device can reach. It stores one sync
+document per account and serves the web app, so `https://do.example.com` is both the sync address for the desktop /
+Android / iOS apps and a working Hyper Do in any browser. Nothing is hosted by us — you run it on a VPS, NAS or home
+server.
+
+```bash
+npm run build:web && npm run build:server           # → dist-web/ + dist-server/hyperdo-server.mjs
+node dist-server/hyperdo-server.mjs add-user leo    # asks for a password (≥ 8 characters)
+node dist-server/hyperdo-server.mjs --port 8787     # serves on 127.0.0.1:8787, data in ./hyperdo-server-data
+```
+
+`dist-server/hyperdo-server.mjs` + `dist-web/` are all the server needs (Node 20+; no `node_modules`). Other commands:
+`list-users`, `remove-user <name>`; flags `--host`, `--data <dir>`, `--static <dir>`, `--trust-proxy` (or `HOST`,
+`PORT`, `HYPERDO_DATA`, `HYPERDO_STATIC`, `HYPERDO_TRUST_PROXY=1`). A `Dockerfile` is included (port 8787, volume `/data`).
+
+**Put HTTPS in front of it** — the apps send the password with every request. With [Caddy](https://caddyserver.com)
+that is one block: `do.example.com { reverse_proxy 127.0.0.1:8787 }` (start the server with `--trust-proxy`). A
+Cloudflare Tunnel or nginx works the same way.
+
+On every device: Settings → **🔄 Sync between devices** → **Hyper Do server** → the address, username and password →
+**Save credentials**. In a browser, open the address itself and do the same once. Back up the `docs/` folder inside
+the data directory; accounts live in `users.json` next to it (salted scrypt hashes).
 
 ### WebDAV
 
@@ -477,6 +505,20 @@ The installer is a standard NSIS setup wizard:
 - Lets you pick the installation folder, creates desktop and Start menu shortcuts and launches the app when finished.
 - Registers an uninstaller: remove it from **Settings → Apps → Installed apps → Hyper Do** or run `Uninstall Hyper Do.exe` in the install folder. Your task data in `%APPDATA%\hyper-do` is kept so a reinstall picks up where you left off.
 
+## Building for iOS
+
+Requirements: a Mac with Xcode 15+ (iOS 15+ devices). The project uses Swift Package Manager, no CocoaPods.
+
+```bash
+npm run ios:sync   # build web + copy into the Xcode project
+npm run ios:open   # open ios/App/App.xcodeproj in Xcode
+```
+
+In Xcode pick your team under *Signing & Capabilities*, choose a device or simulator and press Run. iOS lets an app
+keep 64 pending notifications, so Hyper Do schedules the soonest reminders and renews the plan whenever you open the
+app. Not on iOS yet: Share → Hyper Do, Google Calendar sign-in, the Telegram bot. `swift scripts/ios-assets.swift`
+regenerates the icon and launch image.
+
 ## Building for Android
 
 Requirements:
@@ -498,7 +540,7 @@ On the phone:
 - **Notification buttons** — every reminder carries **✓ Done**, **😴 30 min** and **🎯 Focus** (in the app language). Done completes the task exactly like the checkbox (streak counted, recurring tasks spawn their next copy) and cancels the remaining notifications of that task; 30 min snoozes it; Focus makes it the focus task and opens the app on it. Tapping the notification body just opens the app on the task.
 - **Share → Hyper Do** — share text or a link from any app (browser, YouTube, Twitter, a chat…) and pick **Hyper Do** in the share sheet: the task editor opens prefilled — the shared subject (or the first line) becomes the title, the whole text including the URL goes into the notes.
 - **Google Calendar** — see [Calendar connections](#calendar-connections): an OAuth client of type *Android* (package `com.hyperdo.app` + SHA-1) lets the phone sign in through a browser tab; ICS feeds need no setup.
-- **Sync** — WebDAV only (Settings → Sync); the folder mode is desktop-only.
+- **Sync** — Hyper Do server or WebDAV (Settings → Sync); the folder mode is desktop-only.
 - Not on Android: the Telegram bot, the morning digest and the escalation counter (notifications are pre-scheduled, so the app cannot know which ones you ignored).
 
 ## Development
