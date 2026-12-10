@@ -322,3 +322,6 @@ General rules for every item:
 - [x] **iOS app** (9 Dec 2026, spec `docs/2026-12-09-ios-app-design.md`): Capacitor `ios/` project, 64-notification
   planning, `HyperDoApi.os`. Builds and starts in the simulator; device test, share extension, Google sign-in and
   store signing are open.
+- [x] **Mobile shell** (9 Dec 2026, spec `docs/2026-12-09-mobile-shell-design.md`): native apps get a top bar,
+  the bottom tab bar, the sidebar as a drawer and one-row scrolling tools (`html.mobile`); overflow fixes for narrow
+  screens. Checked on an iPhone simulator only.

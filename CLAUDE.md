@@ -193,7 +193,10 @@ src/components/         Board (Kanban DnD), QuickAdd (textarea + live preview + 
 src/App.tsx             Shell; `?view=today|week|all|board|done` selects the initial view, `?view=quick` renders the
                         quick-add popup, `?view=mini` the mini window, `?task=<id>` opens that editor after load (Telegram
                         "Open in app"). Keyboard: N / W E B M 1-5 (Esc via Modal). Hosts the mute chip, the "easy one" toast,
-                        the update toast and the share-target editor. `IS_TG` (platform.kind === 'telegram'): bottom tab bar
+                        the update toast and the share-target editor. `IS_MOBILE` (platform.kind === 'capacitor', `html.mobile`,
+                        spec 2026-12-09-mobile-shell-design.md): top bar `.m-top`, the same bottom tab bar (`HAS_TABS`), the
+                        sidebar as a drawer, tools in `.head-chips` / `.head-find` (display: contents elsewhere); touch rules
+                        shared via `:is(.tg, .mobile)`. `IS_TG` (platform.kind === 'telegram'): bottom tab bar
                         All · Today · Week · Board · Done · ＋ (opens on All), no sidebar / sort / "+ New task" / Hyper Focus start, hf driver off,
                         haptic on complete, "⚠ Not saved · Retry" chip from platform.connection
 tg.html                 Mini App entry next to index.html: CSP script-src 'self' https://telegram.org, SDK script tag before

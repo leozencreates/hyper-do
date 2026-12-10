@@ -54,6 +54,11 @@ const VIEW_PARAM = new URLSearchParams(location.search).get('view')
 const TASK_PARAM = new URLSearchParams(location.search).get('task')
 /** Telegram Mini App: phone layout with the bottom tab bar, data on the PC, no desktop-only controls. */
 const IS_TG = platform.kind === 'telegram'
+/** Native phone apps (Android / iOS): top bar + bottom tab bar, the sidebar becomes a slide-in drawer (styles under `.mobile`). */
+const IS_MOBILE = platform.kind === 'capacitor'
+/** Shells with the bottom tab bar (its ＋ replaces "+ New task"). */
+const HAS_TABS = IS_TG || IS_MOBILE
+if (IS_MOBILE && typeof document !== 'undefined') document.documentElement.classList.add('mobile')
 /** Tabs of the Mini App's bottom bar (the ＋ tab is added separately). */
 const TG_TABS: View[] = ['all', 'today', 'week', 'board', 'done']
 
@@ -140,6 +145,9 @@ function Main({ data, setTasks, setSettings, setHyperFocus, updateData, appendFo
   const [stuckId, setStuckId] = useState<string | null>(null)
   /** 🔁 Routine runner for this task id; `rtMenu` = the "+ Routine" template menu in the sidebar. */
   const [runId, setRunId] = useState<string | null>(null)
+  /** Mobile shell: the sidebar drawer. Any navigation or dialog opened from it closes it. */
+  const [drawer, setDrawer] = useState(false)
+  useEffect(() => setDrawer(false), [view, tag, energy, editing, showSettings, showStats, runId])
   const [rtMenu, setRtMenu] = useState(false)
   const [highlight, setHighlight] = useState<string | null>(null)
   /** "Give me an easy one": the suggested task id, or null for "nothing open". */
@@ -402,7 +410,8 @@ function Main({ data, setTasks, setSettings, setHyperFocus, updateData, appendFo
   }
 
   return (
-    <div className="app">
+    <div className={drawer ? 'app drawer-open' : 'app'}>
+      {IS_MOBILE && drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)} />}
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-dot" /> Hyper Do
@@ -507,6 +516,22 @@ function Main({ data, setTasks, setSettings, setHyperFocus, updateData, appendFo
       </aside>
 
       <main className={view === 'board' ? 'content board-view' : 'content'}>
+        {IS_MOBILE && (
+          <div className="m-top">
+            <button className="m-btn" aria-label={t('m_menu')} title={t('m_menu')} aria-expanded={drawer} onClick={() => setDrawer(true)}>
+              ☰
+            </button>
+            <div className="brand">
+              <span className="brand-dot" /> Hyper Do
+            </div>
+            <button className="m-btn streak" title={t('streak_title', { n: currentStreak })} onClick={() => setShowStats(true)}>
+              🔥 {currentStreak}
+            </button>
+            <button className="m-btn" aria-label={t('settings')} title={t('settings')} onClick={() => setShowSettings(true)}>
+              ⚙
+            </button>
+          </div>
+        )}
         {platform.kind !== 'electron' && perm !== 'granted' && (
           <div className="perm-banner">
             <span>{perm === 'denied' ? t('web_perm_denied') : t('web_perm')}</span>
@@ -549,6 +574,8 @@ function Main({ data, setTasks, setSettings, setHyperFocus, updateData, appendFo
         <header className="content-head">
           <h1>{viewLabel(view)}</h1>
           <div className="head-tools">
+            {/* head-chips / head-find are layout-neutral (display: contents) outside the mobile shell */}
+            <div className="head-chips">
             {conn && (conn.state === 'unreachable' || !conn.saved) && (
               <button className="mini chip-unsaved" title={conn.error ?? ''} onClick={() => platform.connection?.retry()}>
                 {conn.saved ? t('tgapp_offline') : t('tgapp_unsaved')} · {t('tgapp_retry')}
@@ -604,6 +631,8 @@ function Main({ data, setTasks, setSettings, setHyperFocus, updateData, appendFo
                 {t('mute_chip', { t: new Date(settings.mutedUntil).toLocaleTimeString(LOCALE[settings.language], { hour: '2-digit', minute: '2-digit' }) })}
               </button>
             )}
+            </div>
+            <div className="head-find">
             <input
               ref={searchRef}
               className="search"
@@ -643,7 +672,8 @@ function Main({ data, setTasks, setSettings, setHyperFocus, updateData, appendFo
                 </button>
               )
             )}
-            {!IS_TG && (
+            </div>
+            {!HAS_TABS && (
               <button className="primary" onClick={() => setEditing(newTask({ status: 'todo' }, settings))}>
                 {t('new_task')}
               </button>
@@ -720,7 +750,7 @@ function Main({ data, setTasks, setSettings, setHyperFocus, updateData, appendFo
         )}
       </main>
 
-      {IS_TG && (
+      {HAS_TABS && (
         <nav className="tg-tabs" aria-label="views">
           {TG_TABS.map((v) => (
             <button key={v} type="button" className={view === v ? `tg-tab v-${v} active` : `tg-tab v-${v}`} onClick={() => setView(v)}>
